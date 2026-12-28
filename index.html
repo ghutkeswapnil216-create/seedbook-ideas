@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seedbook — Startup ideas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#252923;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}button,input,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer}button{border:none;background:none;border-radius:12px;padding:12px 17px;font-weight:550}button:hover{filter:brightness(.94);background-color:#ecece5}header,section,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}main{max-width:1120px;margin:auto;padding:0 32px 60px}header{height:88px;border-bottom:1px solid #dfdfd7}strong{display:flex;align-items:center;gap:9px;font-size:22px;letter-spacing:-1px}.primary,.primary:hover{background:#234e40;color:white}section{margin:48px 0 28px}h1,h2{font:normal 52px Georgia,serif;letter-spacing:-2px;margin:0}h2{font-size:33px;letter-spacing:-1px}#search,select{border:1px solid #deded5;border-radius:12px;background:white;padding:12px;min-width:0}#search{width:260px}nav{justify-content:start;overflow:auto;gap:5px;margin-bottom:24px}nav button{white-space:nowrap;font-size:14px;padding:9px 14px;border-radius:22px;color:#60665d}nav .active{background:#e2ebe2;color:#234e40}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:18px}.card{display:flex;flex-direction:column;align-items:start;text-align:left;min-height:230px;padding:23px;border-radius:19px;overflow:hidden;font-weight:400}.card b{font:26px Georgia;letter-spacing:-.6px;margin-top:22px;overflow-wrap:anywhere}.card span,.card b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.card span{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-line-clamp:3;line-height:1.45;color:#51564e;margin:10px 0 24px}.card small{margin-top:auto;color:#61645b}.card em{font:600 12px Arial;background:#ffffff85;padding:6px 11px;border-radius:22px}article{text-align:center;padding:55px 10px;background:#f2f2eb;border-radius:24px}p{color:#62675e;line-height:1.55;margin:12px auto 24px;max-width:360px}article svg{margin-bottom:20px}dialog{border:none;border-radius:22px;padding:26px;width:min(560px,95vw);color:inherit}dialog::backdrop{background:#17251d66}#title,textarea{width:100%;border:none;padding:10px 0;outline-color:#adc8b7}#title{font:30px Georgia;margin-top:18px}textarea{height:27dvh;line-height:1.6;resize:vertical}footer{margin-top:16px;border-top:1px solid #eee;padding-top:16px}#del,#error,#warning{color:#a03928}[hidden]{display:none!important}
+@media(max-width:620px){main{padding:0 17px 40px}header{height:74px}section{display:block;margin:30px 0 15px}h1{font-size:40px;margin-bottom:20px}#search{width:100%}nav button{padding:10px}dialog{padding:17px}article{padding:35px 14px}button{padding:12px}}
+</style>
+<main>
+<header><strong><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#234e40"/><path fill="#d9efaa" d="M17 28Q4 25 6 13Q19 13 17 28M18 21Q16 6 30 6Q31 19 18 21"/></svg>Seedbook</strong><button class="primary" id="add">＋ New idea</button></header>
+<section><h1>Startup ideas</h1><input type="search" placeholder="Search ideas…" aria-label="Search ideas" id="search"></section>
+<nav></nav><div id="warning" role="alert"></div><div id="grid"></div>
+<article hidden><svg width="165" height="112" viewBox="0 0 165 112" fill="none" stroke="#28493d" stroke-width="2.3" stroke-linecap="round">
+<g transform="rotate(-13 80 60)"><rect x="34" y="13" width="79" height="87" rx="9" fill="#f3c3a2"/></g>
+<g transform="rotate(8 84 60)"><rect x="52" y="11" width="79" height="91" rx="9" fill="#fffdf3"/><path d="M91 66Q84 39 105 30M91 58Q67 58 68 39Q89 39 91 58M94 45Q93 22 115 24Q114 44 94 45" fill="#b9d695"/><path d="M70 76H113M70 85H98"/></g><path d="M12 30h12m-6-6v12m125 34h14m-7-7v14"/></svg>
+<h2>Capture your first idea</h2><p>What problem have you noticed lately? Start with a sentence and build from there.</p><button class="primary" id="first">＋ New idea</button></article><p style="font-size:13px;text-align:center">Saved in this browser only</p>
+<dialog><form><header style="height:auto;padding-bottom:12px"><select aria-label="Stage"></select><button type="button" id="cancel">Cancel</button></header>
+<input id="title" placeholder="Idea title" aria-label="Idea title" maxlength="160" autofocus>
+<div style="display:flex;align-items:center;gap:8px;margin:8px 0"><button style="background:#e2ebe2;color:#234e40" type="button" id="mic">🎙 Dictate</button><small id="hint" role="status" style="flex:1;color:#586359"></small></div>
+<textarea aria-label="Notes" placeholder="Who has the problem?&#10;How would you solve it?&#10;What could you test first?"></textarea>
+<div role="alert" id="error"></div><footer><button type="button" id="del">Delete</button><button class="primary" style="margin-left:auto" id="save">Save idea</button></footer></form></dialog>
+</main>
+<script>
+const $=s=>document.querySelector(s), stages=['All','Idea','Validating','Building','Parked'],dialog=$('dialog'),title=$('#title'),body=$('textarea'),stage=$('select')
+let data,filter=0,index=-1,busy=false,loading=false
+stages.forEach((s,i)=>{
+ if(i)stage.add(new Option(s,i))
+ const b=document.createElement('button');b.textContent=s;b.onclick=()=>{filter=i;render()};$('nav').append(b)
+})
+function render(){
+ if(!data)return
+ Array.from($('nav').children).forEach((b,i)=>b.className=i===filter?'active':'')
+ const grid=$('#grid');grid.replaceChildren()
+ $('article').hidden=!!data.notes.length
+ data.notes.forEach((n,i)=>{
+ if(filter&&filter!==n.stage||!(n.title+' '+n.body).toLowerCase().includes($('#search').value.trim().toLowerCase()))return
+ const b=document.createElement('button');b.className='card';b.style.background=['','#f9ebc6','#e6e3f7','#ddecdb','#e8e9e6'][n.stage]
+ for(const [tag,value] of [['em',stages[n.stage]],['b',n.title],['span',n.body],['small',new Date(n.time).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})]]){
+ const el=document.createElement(tag);el.textContent=value;b.append(el)}
+ b.onclick=()=>edit(i);grid.append(b)
+ })
+ if(!grid.children.length&&data.notes.length)grid.textContent='No matching ideas.'
+}
+async function storage(_,options){
+ const key='seedbook.v1'
+ let current=JSON.parse(localStorage.getItem(key)||'{"version":0,"notes":[]}')
+ if(options){
+ const next=JSON.parse(options.body)
+ if(next.version!==current.version)return {status:409}
+ next.version++
+ localStorage.setItem(key,JSON.stringify(next))
+ current=next
+ }
+ return {ok:true,json:()=>current}
+}
+async function refresh(){
+ if(dialog.open||loading||busy)return
+ loading=true
+ try{const r=await storage('notes');if(!r.ok)throw Error()
+ const next=await r.json()
+ if(!dialog.open&&!busy&&(!data||next.version>data.version)){data=next;render()}
+ $('#warning').textContent=''
+ }catch{$('#warning').textContent='Browser storage unavailable. Allow site data and reload.'}
+ finally{loading=false}
+}
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+const hint=$('#hint'),mic=$('#mic')
+let listening
+function finishVoice(){
+ const old=listening;listening=null
+ if(old)old.abort()
+ mic.textContent='🎙 Dictate'
+}
+function keyboard(){
+ finishVoice();body.focus()
+ hint.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'Tap the microphone on your iPhone or iPad keyboard.':'Use your Mac dictation shortcut or Edit → Start Dictation.'
+}
+mic.onclick=()=>{
+ if(listening){listening.stop();return}
+ if(!Speech||!window.isSecureContext)return keyboard()
+ try{
+ const rec=listening=new Speech()
+ rec.lang=navigator.language
+ rec.continuous=true
+ rec.onresult=e=>{
+ if(listening!==rec)return
+ for(let i=e.resultIndex;i<e.results.length;i++){
+ if(!e.results[i].isFinal)continue
+ const words=e.results[i][0].transcript.trim()
+ if(words)body.value+=(body.value&&!/\s$/.test(body.value)?' ':'')+words
+ }
+ body.scrollTop=body.scrollHeight
+ }
+ rec.onerror=()=>{if(listening===rec)keyboard()}
+ rec.onend=()=>{if(listening===rec){listening=null;mic.textContent='🎙 Dictate';hint.textContent='Review your text before saving.'}}
+ rec.start();mic.textContent='■ Stop';hint.textContent='Listening…'
+ }catch{keyboard()}
+}
+function edit(i){
+ hint.textContent='';
+ if(!data)return refresh()
+ index=i;const n=data.notes[i]
+ title.value=n?.title||'';body.value=n?.body||'';stage.value=n?.stage||filter||1
+ $('#del').hidden=!n;$('#error').textContent='';dialog.showModal()
+}
+async function save(remove){
+ if(busy)return
+ if(listening){listening.stop();hint.textContent="Finishing dictation. Review and save again.";return}
+ if(!remove&&!title.value.trim()&&!body.value.trim()){title.focus();return}
+ if(remove&&!confirm('Delete this idea permanently?'))return
+ const notes=data.notes.slice()
+ if(index>=0)notes.splice(index,1)
+ if(!remove)notes.unshift({title:title.value.trim()||'Untitled idea',body:body.value,stage:+stage.value,time:Date.now()})
+ busy=true;$('form').inert=true
+ try{
+ const r=await storage('notes',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:data.version,notes}),signal:AbortSignal.timeout(10000)})
+ if(r.status===409){$('#error').textContent='Notebook changed elsewhere. Copy your edits, cancel, then reopen the latest version.';return}
+ if(!r.ok)throw Error()
+ data=await r.json();filter=0;$('#search').value='';dialog.close();render()
+ }catch{$('#error').textContent='Could not save. Check available browser storage.'}
+ finally{busy=false;$('form').inert=false}
+}
+$('#first').onclick=$('#add').onclick=()=>edit(-1)
+$('#cancel').onclick=()=>dialog.close()
+dialog.oncancel=e=>{if(busy)e.preventDefault()}
+dialog.onclose=()=>{finishVoice();refresh()}
+$('#search').oninput=render
+$('form').onsubmit=e=>{e.preventDefault();save(false)}
+$('#del').onclick=()=>save(true)
+refresh();setInterval(refresh,4000);window.onfocus=refresh
+</script></html>
